@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biệt Đội Chống Lừa Đảo - Newsgame</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <div id="intro-screen">
+            <div id="coin-container"></div>
+            <button id="start-btn" onclick="startGame()">BẮT ĐẦU CHƠI</button>
+        </div>
+
+        <div id="modal-instructions" class="modal">
+            <div class="report-form" style="background: #fff; max-width: 650px;">
+                <h2 style="color: #2980b9;">HƯỚNG DẪN LUẬT CHƠI</h2>
+                <div style="font-size: 18px; line-height: 1.6; text-align: justify; margin-bottom: 25px; max-height: 50vh; overflow-y: auto; padding-right: 10px;">
+                    Chào bạn, với game này bạn sẽ phải trải qua <b>5 vòng thử thách</b>, tại mỗi thử thách sẽ là 1 tình huống khác nhau. 
+                    <br><br>
+                    Nhiệm vụ của bạn là <b>di chuyển đến và nói chuyện cùng 4 nhân vật</b> để tìm ra người uy tín nhất, không lừa đảo. Sau đó hãy <b>đến báo công an</b> về hành vi đó để hoàn thành vòng chơi.
+                    <br><br>
+                    <span style="color: #c0392b; font-weight: bold;">* Điều kiện để nhận giấy chứng nhận chống lừa đảo là bạn cần trả lời đúng tối thiểu 3/5 vòng thi.</span>
+                </div>
+                <button class="close-btn" onclick="playSound('click'); showCharacterSelection()">Đã hiểu & Tiếp tục</button>
+            </div>
+        </div>
+
+        <div id="character-selection" style="display: none;">
+            <h2>NHẬP TÊN VÀ CHỌN NHÂN VẬT</h2>
+            
+            <input type="text" id="player-name-input" placeholder="Nhập tên của bạn..." autocomplete="off">
+            
+            <div class="char-options">
+                <div class="char-card" onclick="selectCharacter('boy')">
+                    <img src="boy.png" alt="Nam">
+                    <p>Nam</p>
+                </div>
+                <div class="char-card" onclick="selectCharacter('girl')">
+                    <img src="girl.png" alt="Nữ">
+                    <p>Nữ</p>
+                </div>
+            </div>
+        </div>
+
+        <img src="logo.png" id="in-game-logo" alt="Logo Game">
+
+        <div id="hud">
+            Vòng: <span id="level-display">1</span>/5 | 
+            Chủ đề: <span id="topic-display">Loading...</span>
+            <button id="audio-toggle" onclick="toggleAudio()" style="margin-left: 15px; cursor:pointer;">🔇 Bật nhạc (M)</button>
+        </div>
+
+        <div id="policeman" class="interactive" data-type="police"></div>
+
+        <div id="npc-container"></div>
+        <div id="player" style="left: 50px; top: 350px;"></div>
+
+        <div id="interaction-hint">Nhấn E để trò chuyện</div>
+
+        <div id="modal-situation" class="modal">
+            <div class="report-form" style="background: #fff; max-width: 650px;">
+                <h2 style="color: #e67e22;" id="situation-title">Tình huống 1</h2>
+                <div id="situation-text">Nội dung tình huống...</div>
+                <button class="close-btn" onclick="playSound('click'); closeSituation()">Bắt đầu vòng</button>
+            </div>
+        </div>
+
+        <div id="modal-dialogue" class="modal">
+            <div class="dialogue-box">
+                <div class="dialogue-img" id="dialogue-img"></div>
+                <div class="dialogue-content">
+                    <div>
+                        <div class="npc-name" id="dialogue-name">Nhân vật số X</div>
+                        <div class="npc-text" id="dialogue-text">Nội dung...</div>
+                    </div>
+                    <button class="close-btn" onclick="playSound('click'); closeDialogue()">Đã hiểu (Enter)</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="modal-report" class="modal">
+            <div class="report-form">
+                <h2>BÁO CÁO VI PHẠM</h2>
+                <p>Theo bạn, ai là "người thật" (đáng tin cậy) trong nhóm người trên?</p>
+                <p><i>(Lưu ý: 3 người còn lại đều có dấu hiệu lừa đảo)</i></p>
+                <br>
+                <div class="suspect-grid" id="suspect-options"></div>
+                
+                <p style="text-align: left; margin-top: 15px; font-weight: bold;">Tại sao bạn chọn kết quả này? <span style="color:red;">(*)</span></p>
+                <textarea id="report-reason" placeholder="Bắt buộc nhập lý do phân tích của bạn để nộp báo cáo..."></textarea>
+                
+                <br>
+                <button class="close-btn" onclick="playSound('click'); submitReport()">Gửi báo cáo</button>
+                <button class="close-btn" style="background: #95a5a6;" onclick="playSound('click'); closeReport()">Xem xét lại</button>
+            </div>
+        </div>
+
+        <div id="modal-result" class="modal">
+            <div class="report-form" style="background: #fff; max-width: 700px;">
+                <h2 id="result-title">KẾT QUẢ</h2>
+                <div id="result-message" style="margin-bottom: 25px; font-size: 18px;">Nội dung...</div>
+                
+                <button class="close-btn" style="background: #3498db;" onclick="playSound('click'); showExplanation()">Tổng kết tình huống</button>
+            </div>
+        </div>
+
+        <div id="modal-explanation" class="modal">
+            <div class="report-form" style="background: #fff; max-width: 800px; max-height: 90vh; display: flex; flex-direction: column;">
+                <h2 style="color: #2c3e50; border-bottom: 2px solid #bdc3c7; padding-bottom: 10px; margin-bottom: 20px;">Những điều cần nhớ tại tình huống này</h2>
+                
+                <div id="explanation-content" style="text-align: left; margin-bottom: 20px; flex-grow: 1; overflow-y: auto; padding-right: 10px;">
+                    </div>
+
+                <div style="text-align: right;">
+                    <button class="close-btn" onclick="playSound('click'); nextLevel()">Tiếp tục</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="modal-endgame" class="modal"></div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; user-select: none; }
+
+body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    background-color: #2c3e50;
+    display: flex; justify-content: center; align-items: center;
+}
+
+#game-container {
+    width: 100vw; height: 100vh; position: relative; overflow: hidden;
+    background-size: 100% 100%; background-position: center; background-repeat: no-repeat;
+}
+
+#intro-screen {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background-image: url('intro-start.png'); background-size: cover; background-position: center;
+    z-index: 3000; display: flex; justify-content: center; align-items: flex-end; padding-bottom: 10%; overflow: hidden;
+}
+
+#start-btn { 
+    position: relative; z-index: 10; padding: 15px 50px; font-size: 28px; font-weight: bold; 
+    cursor: pointer; background: #27ae60; color: white; border: 4px solid #fff; 
+    border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.5); transition: 0.2s; animation: pulse 1.5s infinite; 
+}
+#start-btn:hover { background: #2ecc71; transform: scale(1.1); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7); } 70% { box-shadow: 0 0 0 20px rgba(46, 204, 113, 0); } 100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); } }
+
+#character-selection {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(44, 62, 80, 0.95); z-index: 2500;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; color: white;
+}
+#character-selection h2 { font-size: 36px; margin-bottom: 20px; text-shadow: 2px 2px 4px #000; color: #f1c40f; }
+
+/* CSS cho ô nhập tên */
+#player-name-input {
+    padding: 12px; font-size: 20px; border-radius: 8px; border: 2px solid #fff; 
+    text-align: center; width: 300px; margin-bottom: 30px; font-weight: bold; color: #333;
+}
+#player-name-input:focus { outline: none; border-color: #2ecc71; }
+
+.char-options { display: flex; gap: 50px; }
+.char-card { background: rgba(255,255,255,0.1); padding: 30px; border-radius: 15px; cursor: pointer; border: 4px solid transparent; transition: 0.3s; text-align: center; }
+.char-card:hover { border-color: #2ecc71; transform: scale(1.1); background: rgba(255,255,255,0.2); }
+.char-card img { width: 120px; height: 150px; object-fit: contain; margin-bottom: 15px; }
+.char-card p { font-size: 24px; font-weight: bold; margin: 0; }
+
+#coin-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+.coin { position: absolute; width: 35px; height: 35px; background-color: #f1c40f; border: 3px solid #d35400; border-radius: 50%; color: #d35400; font-weight: bold; font-size: 20px; line-height: 29px; text-align: center; box-shadow: inset 0 0 5px rgba(255,255,255,0.8); animation: fall linear infinite, spin linear infinite; pointer-events: none; }
+.coin::before { content: "$"; }
+@keyframes fall { 0% { top: -50px; opacity: 1; } 100% { top: 100vh; opacity: 0; } }
+@keyframes spin { 0% { transform: rotateY(0deg); } 100% { transform: rotateY(360deg); } }
+
+#in-game-logo { position: absolute; top: 140px; left: 50%; transform: translateX(-50%); width: 280px; z-index: 15; animation: float 3s ease-in-out infinite; display: none; }
+@keyframes float { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -10px); } }
+
+.character, #policeman, #player { position: absolute; width: 176px; height: 256px; background-size: contain; background-repeat: no-repeat; background-position: center bottom; transition: transform 0.1s; border: none; background-color: transparent; box-shadow: none; }
+#player { z-index: 10; } 
+.npc { z-index: 5; }
+#policeman { background-image: url('police.png'); z-index: 5; }
+
+#interaction-hint { position: absolute; display: none; background: #fff; padding: 5px 10px; border-radius: 15px; border: 2px solid #000; font-weight: bold; z-index: 100; transform: translateX(-50%); animation: float-hint 1s ease-in-out infinite; }
+@keyframes float-hint { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -10px); } }
+
+#hud { position: absolute; top: 15px; left: 15px; background: rgba(255,255,255,0.9); padding: 10px 20px; border-radius: 8px; font-weight: bold; z-index: 20; box-shadow: 0 2px 5px rgba(0,0,0,0.2); display: flex; align-items: center; font-size: 18px; }
+#audio-toggle { background: #34495e; color: white; border: none; padding: 5px 10px; border-radius: 4px; font-size: 14px; font-weight:bold;}
+#audio-toggle:hover { background: #2c3e50; }
+
+.modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; display: none; justify-content: center; align-items: center; }
+.dialogue-box { width: 80%; max-width: 900px; height: 400px; background: #fff; border-radius: 10px; display: flex; overflow: hidden; border: 5px solid #34495e; }
+.dialogue-img { width: 40%; background-color: #ecf0f1; background-size: contain; background-repeat: no-repeat; background-position: center center; border-right: 3px solid #333; }
+.dialogue-content { width: 60%; padding: 30px; display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto;}
+
+/* Scrollbar cho Text dài */
+.npc-text { font-size: 20px; line-height: 1.6; flex-grow: 1; overflow-y: auto; padding-right: 10px; max-height: 220px; text-align: justify; }
+#situation-text { font-size: 18px; line-height: 1.6; text-align: justify; margin-bottom: 25px; max-height: 50vh; overflow-y: auto; padding-right: 10px; }
+
+/* Tùy chỉnh Scrollbar cho đẹp */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 5px; }
+::-webkit-scrollbar-thumb { background: #bdc3c7; border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: #7f8c8d; }
+
+.npc-name { font-size: 30px; font-weight: bold; color: #e74c3c; margin-bottom: 15px; }
+.close-btn { align-self: flex-end; padding: 12px 25px; background: #2ecc71; border: none; color: white; cursor: pointer; font-size: 18px; border-radius: 5px; font-weight: bold; margin-top: 15px;}
+.close-btn:hover { background: #27ae60; }
+.report-form { background: white; padding: 30px; border-radius: 10px; width: 700px; text-align: center; }
+.report-form h2 { margin-bottom: 20px; color: #2980b9; font-size: 28px; }
+.suspect-grid { display: flex; justify-content: space-around; margin-bottom: 20px; }
+.suspect-btn { padding: 15px 20px; border: 2px solid #ccc; cursor: pointer; border-radius: 5px; width: 130px; font-size: 16px; font-weight: bold; transition: 0.2s; }
+.suspect-btn:hover { background: #f1f2f6; }
+.suspect-btn.selected { border-color: #e74c3c; background: #ffe6e6; color: #e74c3c; }
+textarea { width: 100%; height: 100px; margin: 10px 0; padding: 15px; border-radius: 5px; border: 1px solid #ccc; resize: none; font-size: 16px;}
+
+.certificate { background: #fff; padding: 40px; text-align: center; border: 10px double #d35400; width: 750px; position: relative; z-index: 10; border-radius: 15px;}
+.cert-title { font-size: 40px; color: #c0392b; font-family: 'Times New Roman', serif; margin-bottom: 10px; font-weight: bold; }
+
+/* Hiệu ứng Pháo hoa Emoji */
+@keyframes fw-shoot {
+    0% { transform: translateY(0) scale(0.5); opacity: 1; }
+    50% { transform: translateY(-300px) scale(1.5); opacity: 1; }
+    100% { transform: translateY(-300px) scale(2); opacity: 0; }
+}
+
+/* CSS Accordion Mới */
+.accordion-item { border: 1px solid #ddd; margin-bottom: 10px; border-radius: 5px; overflow: hidden; background: #fafafa; }
+.accordion-header { background: #ecf0f1; padding: 15px; cursor: pointer; font-weight: bold; display: flex; justify-content: space-between; align-items: center; transition: 0.2s; font-size: 17px; color: #2c3e50; }
+.accordion-header:hover { background: #dfe6e9; color: #d35400; }
+.accordion-header::after { content: '▼'; font-size: 12px; transition: transform 0.3s; color: #7f8c8d; }
+.accordion-item.active .accordion-header::after { transform: rotate(180deg); }
+.accordion-content { padding: 0 15px; max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out, padding 0.3s ease; text-align: justify; line-height: 1.6; font-size: 16px; color: #444; }
+.accordion-item.active .accordion-content { padding: 15px; max-height: 800px; border-top: 1px solid #ddd; }
