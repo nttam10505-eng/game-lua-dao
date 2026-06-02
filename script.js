@@ -1,3 +1,4 @@
+// ====== GIỮ NGUYÊN TOÀN BỘ gameData CỦA BẠN ======
 const gameData = [
     {
         topic: "Vòng 1: Hỗ trợ khôi phục tài khoản", correctId: 4, 
@@ -78,13 +79,18 @@ const gameData = [
 ];
 
 let currentLevel = 0, score = 0, selectedSuspect = null, interactables = [];
-let playerX = window.innerWidth * 0.05; 
-let playerY = window.innerHeight * 0.5; 
-const moveSpeed = 12; 
+let playerX = 50; 
+let playerY = 350; 
+const moveSpeed = 10; 
 const keys = {}; 
 let currentTarget = null; 
 let reportTimeout = null; 
-let playerName = ""; // Lưu trữ tên người chơi
+let playerName = "";
+
+// Hàm lấy kích thước nhân vật tùy theo thiết bị đang mở
+function getCharSize() {
+    return window.innerWidth <= 768 ? { w: 80, h: 116 } : { w: 176, h: 256 };
+}
 
 // --- KHAI BÁO ÂM THANH ---
 const introBgm = new Audio('intro.mp3'); introBgm.loop = true; introBgm.volume = 0.4;
@@ -92,13 +98,12 @@ const bgm = new Audio('nhacnen.mp3'); bgm.loop = true; bgm.volume = 0.4;
 const walkSnd = new Audio('dichuyen.mp3'); walkSnd.volume = 0.5; walkSnd.loop = true;
 const correctSnd = new Audio('dung.mp3'); 
 const wrongSnd = new Audio('sai.mp3'); 
-const policeSiren = new Audio('coicanhsat.mp3'); 
-policeSiren.volume = 0.5; 
+const policeSiren = new Audio('coicanhsat.mp3'); policeSiren.volume = 0.5; 
 const tauntSnd = new Audio('dobatduoc.mp3'); 
 const levelUpSnd = new Audio('levelup.mp3');
 const clickSnd = new Audio('click.mp3');
 let isMusicPlaying = false;
-let fireworksInterval = null; // Quản lý vòng lặp pháo hoa
+let fireworksInterval = null;
 
 function playSound(type) {
     try {
@@ -111,8 +116,7 @@ function toggleAudio() {
     playSound('click');
     const btn = document.getElementById('audio-toggle');
     if (isMusicPlaying) {
-        bgm.pause();
-        btn.innerText = "🔇 Bật nhạc (M)";
+        bgm.pause(); btn.innerText = "🔇 Bật nhạc (M)";
     } else {
         bgm.play().catch(e => { alert("Vui lòng click tương tác trước khi bật nhạc!"); });
         btn.innerText = "🔊 Tắt nhạc (M)";
@@ -128,7 +132,35 @@ document.addEventListener("DOMContentLoaded", () => {
             introBgm.play().catch(e => {});
         }
     }, { once: true });
+    
+    // Khởi tạo các phím bấm ảo cho Mobile
+    setupMobileControls();
 });
+
+function setupMobileControls() {
+    const dpadBtns = document.querySelectorAll('.dpad-btn');
+    dpadBtns.forEach(btn => {
+        const key = btn.getAttribute('data-key');
+        btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[key] = true; });
+        btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[key] = false; });
+        btn.addEventListener('mousedown', () => { keys[key] = true; });
+        btn.addEventListener('mouseup', () => { keys[key] = false; });
+        btn.addEventListener('mouseleave', () => { keys[key] = false; });
+    });
+
+    const actionBtn = document.getElementById('action-btn');
+    const triggerAction = (e) => {
+        e.preventDefault();
+        const dialogueModal = document.getElementById('modal-dialogue');
+        if (dialogueModal.style.display === 'flex') {
+            playSound('click'); closeDialogue();
+        } else {
+            checkInteraction();
+        }
+    };
+    actionBtn.addEventListener('touchstart', triggerAction);
+    actionBtn.addEventListener('mousedown', triggerAction);
+}
 
 function createCoins() {
     const container = document.getElementById('coin-container');
@@ -166,22 +198,15 @@ function selectCharacter(gender) {
         return alert("Vui lòng nhập tên của bạn trước khi bắt đầu!");
     }
     playerName = nameInput;
-
     playSound('click');
-    
-    introBgm.pause();
-    introBgm.currentTime = 0;
-    
+    introBgm.pause(); introBgm.currentTime = 0;
     bgm.play().catch(e => console.log("Trình duyệt chặn autoplay audio"));
     isMusicPlaying = true;
     document.getElementById('audio-toggle').innerText = "🔊 Tắt nhạc (M)"; 
     
     const playerEl = document.getElementById('player');
-    if (gender === 'boy') {
-        playerEl.style.backgroundImage = "url('boy.png')";
-    } else {
-        playerEl.style.backgroundImage = "url('girl.png')";
-    }
+    if (gender === 'boy') { playerEl.style.backgroundImage = "url('boy.png')"; } 
+    else { playerEl.style.backgroundImage = "url('girl.png')"; }
     
     document.getElementById('character-selection').style.display = 'none';
     document.getElementById('in-game-logo').style.display = 'block'; 
@@ -208,11 +233,8 @@ function loadLevel(index) {
     updatePlayerPos();
 
     const gameContainer = document.getElementById('game-container');
-    if (index % 2 === 0) {
-        gameContainer.style.backgroundImage = "url('bg-day.png')";
-    } else {
-        gameContainer.style.backgroundImage = "url('bg-night.png')";
-    }
+    if (index % 2 === 0) { gameContainer.style.backgroundImage = "url('bg-day.png')"; } 
+    else { gameContainer.style.backgroundImage = "url('bg-night.png')"; }
 
     const npcContainer = document.getElementById('npc-container');
     npcContainer.innerHTML = ''; interactables = [];
@@ -229,17 +251,15 @@ function loadLevel(index) {
         el.classList.add('character', 'npc');
         el.style.left = positions[i] + 'px';
         el.style.top = npcY + 'px';
-
         const localImgUrl = random4Images[i];
         el.style.backgroundImage = `url('${localImgUrl}')`;
         npcData.img = localImgUrl; 
 
         const label = document.createElement('div');
         label.innerText = (i + 1);
-        label.style.cssText = "position:absolute; top:-25px; left:50%; transform:translateX(-50%); font-weight:bold; color: white; background:#2c3e50; border: 2px solid #fff; padding:2px 10px; border-radius:50%; font-size: 18px;";
+        label.style.cssText = "position:absolute; top:-25px; left:50%; transform:translateX(-50%); font-weight:bold; color: white; background:#2c3e50; border: 2px solid #fff; padding:2px 10px; border-radius:50%; font-size: 16px;";
         el.appendChild(label);
         npcContainer.appendChild(el);
-
         interactables.push({ type: 'npc', x: positions[i], y: npcY, data: npcData, displayId: (i + 1), el: el });
     });
 
@@ -247,24 +267,15 @@ function loadLevel(index) {
     const policeX = screenW * 0.84;
     policeEl.style.left = policeX + 'px'; 
     policeEl.style.top = npcY + 'px'; 
-    interactables.push({
-        type: 'police', x: policeX, y: npcY,
-        data: { name: "Cảnh sát", text: "Hãy phân tích kỹ lời nói và nộp báo cáo!" },
-        el: policeEl
-    });
+    interactables.push({ type: 'police', x: policeX, y: npcY, data: { name: "Cảnh sát", text: "Hãy phân tích kỹ lời nói và nộp báo cáo!" }, el: policeEl });
 
-    // Reset Form Báo Cáo
     document.getElementById('report-reason').value = "";
-    
-    // Cập nhật text Tình huống X
     document.getElementById('situation-title').innerText = `TÌNH HUỐNG ${index + 1}`;
     document.getElementById('situation-text').innerText = gameData[index].situation;
     document.getElementById('modal-situation').style.display = 'flex';
 }
 
-function closeSituation() {
-    document.getElementById('modal-situation').style.display = 'none';
-}
+function closeSituation() { document.getElementById('modal-situation').style.display = 'none'; }
 
 function handleInput(e) {
     keys[e.key] = true;
@@ -273,8 +284,7 @@ function handleInput(e) {
 
     const dialogueModal = document.getElementById('modal-dialogue');
     if (e.key === 'Enter' && dialogueModal.style.display === 'flex') {
-        playSound('click');
-        closeDialogue();
+        playSound('click'); closeDialogue();
     }
 }
 
@@ -286,6 +296,7 @@ function gameLoop() {
         let isMoving = false;
         let screenW = window.innerWidth;
         let screenH = window.innerHeight;
+        let charSize = getCharSize();
 
         if (keys['ArrowRight']) { playerX += moveSpeed; isMoving = true; }
         if (keys['ArrowLeft']) { playerX -= moveSpeed; isMoving = true; }
@@ -293,18 +304,14 @@ function gameLoop() {
         if (keys['ArrowDown']) { playerY += moveSpeed; isMoving = true; }
 
         if (playerX < 0) playerX = 0;
-        if (playerX > screenW - 176) playerX = screenW - 176; 
-        if (playerY < screenH * 0.5) playerY = screenH * 0.5; 
-        if (playerY > screenH - 256) playerY = screenH - 256; 
+        if (playerX > screenW - charSize.w) playerX = screenW - charSize.w; 
+        if (playerY < screenH * 0.4) playerY = screenH * 0.4; 
+        if (playerY > screenH - charSize.h) playerY = screenH - charSize.h; 
         
-        if (isMoving) {
-            if(walkSnd.paused) { walkSnd.play().catch(e=>{}); }
-        } else {
-            walkSnd.pause();
-        }
+        if (isMoving) { if(walkSnd.paused) { walkSnd.play().catch(e=>{}); } } 
+        else { walkSnd.pause(); }
 
-        updatePlayerPos(); 
-        checkProximity();
+        updatePlayerPos(); checkProximity();
     } else {
         walkSnd.pause(); 
     }
@@ -322,13 +329,20 @@ function updatePlayerPos() {
 function checkProximity() {
     let found = null;
     const hintEl = document.getElementById('interaction-hint');
+    const charSize = getCharSize();
+    
+    // Khoảng cách nhận diện động dựa theo kích cỡ của nhân vật
+    const thresholdX = charSize.w * 0.8;
+    const thresholdY = charSize.h * 0.8;
+
     interactables.forEach(obj => {
-        if (Math.abs(playerX - obj.x) < 120 && Math.abs(playerY - obj.y) < 160) found = obj;
+        if (Math.abs(playerX - obj.x) < thresholdX && Math.abs(playerY - obj.y) < thresholdY) found = obj;
     });
+    
     if (found) {
         currentTarget = found; hintEl.style.display = 'block';
-        hintEl.style.left = (found.x + 88) + 'px'; 
-        hintEl.style.top = (found.y - 45) + 'px';  
+        hintEl.style.left = (found.x + charSize.w/2) + 'px'; 
+        hintEl.style.top = (found.y - 40) + 'px';  
     } else {
         currentTarget = null; hintEl.style.display = 'none';
     }
@@ -369,159 +383,111 @@ function showReportForm() {
 }
 
 function closeReport() { document.getElementById('modal-report').style.display = 'none'; }
-
-function toggleAccordion(element) {
-    playSound('click');
-    const parent = element.parentElement;
-    parent.classList.toggle('active');
-}
+function toggleAccordion(element) { playSound('click'); element.parentElement.classList.toggle('active'); }
 
 function submitReport() {
-    if (!selectedSuspect) {
-        return alert("Vui lòng chọn một nhân vật!");
-    }
-    
+    if (!selectedSuspect) return alert("Vui lòng chọn một nhân vật!");
     const reasonInput = document.getElementById('report-reason').value.trim();
-    if (reasonInput === "") {
-        return alert("Vui lòng nhập lý do phân tích của bạn trước khi gửi báo cáo!");
-    }
+    if (reasonInput === "") return alert("Vui lòng nhập lý do phân tích của bạn trước khi gửi báo cáo!");
 
-    closeReport();
-    clearTimeout(reportTimeout);
+    closeReport(); clearTimeout(reportTimeout);
     
     const correct = gameData[currentLevel].correctId;
     const isCorrect = (selectedSuspect.data.id === correct);
     const resultTitle = document.getElementById('result-title');
     const resultMsg = document.getElementById('result-message');
-    
     const scammers = interactables.filter(item => item.type === 'npc' && item.data.id !== correct);
     
     if (isCorrect) {
-        score++; 
-        correctSnd.currentTime = 0; correctSnd.play();
-        
+        score++; correctSnd.currentTime = 0; correctSnd.play();
         reportTimeout = setTimeout(() => {
             policeSiren.currentTime = 0; policeSiren.play();
             scammers.forEach(scammer => {
                 scammer.el.style.transition = "transform 1s, opacity 1s";
-                scammer.el.style.transform = "scale(0.3)"; 
-                scammer.el.style.opacity = "0"; 
+                scammer.el.style.transform = "scale(0.3)"; scammer.el.style.opacity = "0"; 
             });
         }, 1000);
-
         resultTitle.innerText = "PHÁN ĐOÁN CHÍNH XÁC!"; resultTitle.style.color = "#27ae60";
         resultMsg.innerHTML = "Tuyệt vời! Cảnh sát đang tiến hành vây bắt các đối tượng lừa đảo xung quanh.";
     } else {
         wrongSnd.currentTime = 0; wrongSnd.play(); 
-        
-        reportTimeout = setTimeout(() => {
-            tauntSnd.currentTime = 0; tauntSnd.play();
-        }, 1000);
-
+        reportTimeout = setTimeout(() => { tauntSnd.currentTime = 0; tauntSnd.play(); }, 1000);
         resultTitle.innerText = "BẠN ĐÃ BỊ LỪA!"; resultTitle.style.color = "#c0392b";
-        
         let scammersHTML = `<div style="display: flex; justify-content: space-around; margin-top: 15px; background: #f8d7da; padding: 10px; border-radius: 8px;">`;
         scammers.forEach(scammer => {
-            scammersHTML += `
-                <div style="text-align: center; color: #721c24;">
-                    <img src="${scammer.data.img}" style="width: 70px; height: 100px; object-fit: contain;">
-                    <p style="font-weight: bold; margin-top: 5px;">Số ${scammer.displayId}</p>
-                </div>`;
+            scammersHTML += `<div style="text-align: center; color: #721c24;">
+                                <img src="${scammer.data.img}" style="width: 50px; height: 70px; object-fit: contain;">
+                                <p style="font-weight: bold; margin-top: 5px;">Số ${scammer.displayId}</p>
+                            </div>`;
         });
         scammersHTML += `</div>`;
-
         resultMsg.innerHTML = "Rất tiếc, người bạn chọn chứa những thủ đoạn thao túng tâm lý. Đây mới là 3 đối tượng lừa đảo thật sự:" + scammersHTML;
     }
-
     document.getElementById('modal-result').style.display = 'flex';
 }
 
 function showExplanation() {
-    playSound('click');
+    playSound('click'); 
     document.getElementById('modal-result').style.display = 'none';
-
+    
     const explanationContent = document.getElementById('explanation-content');
     
     if (gameData[currentLevel].summaries && gameData[currentLevel].summaries.length > 0) {
         let textHTML = '';
         gameData[currentLevel].summaries.forEach(para => {
-            // Tách câu đầu tiên làm Tiêu đề
-            let dotIndex = para.indexOf('.');
-            let title = dotIndex !== -1 ? para.substring(0, dotIndex + 1) : "Nội dung chính";
-            let detail = dotIndex !== -1 ? para.substring(dotIndex + 1).trim() : para;
-            
-            textHTML += `
-                <div class="accordion-item">
-                    <div class="accordion-header" onclick="toggleAccordion(this)">${title}</div>
-                    <div class="accordion-content">${detail}</div>
-                </div>
-            `;
+            // Biểu thức chính quy tìm dấu ": " hoặc ". " đầu tiên
+            let match = para.match(/(\. |:\s)/);
+            let title = "Nội dung chính";
+            let detail = para;
+
+            if (match) {
+                let splitIndex = match.index;
+                // Tiêu đề lấy từ đầu đến hết dấu câu
+                title = para.substring(0, splitIndex + 1);
+                // Nội dung lấy phần còn lại và xóa khoảng trắng thừa
+                detail = para.substring(splitIndex + 1).trim();
+            }
+
+            textHTML += `<div class="accordion-item"><div class="accordion-header" onclick="toggleAccordion(this)">${title}</div><div class="accordion-content">${detail}</div></div>`;
         });
         explanationContent.innerHTML = textHTML;
     } else {
         explanationContent.innerHTML = "Không có lý giải cho vòng này.";
     }
-
+    
     document.getElementById('modal-explanation').style.display = 'flex';
 }
 
 function nextLevel() {
     document.getElementById('modal-explanation').style.display = 'none';
-    
-    clearTimeout(reportTimeout);
-    policeSiren.pause(); policeSiren.currentTime = 0;
-    tauntSnd.pause(); tauntSnd.currentTime = 0;
-    
-    if (currentLevel < 4) {
-        playSound('levelup');
-        loadLevel(currentLevel + 1);
-    } else {
-        showEndGame();
-    }
+    clearTimeout(reportTimeout); policeSiren.pause(); policeSiren.currentTime = 0; tauntSnd.pause(); tauntSnd.currentTime = 0;
+    if (currentLevel < 4) { playSound('levelup'); loadLevel(currentLevel + 1); } 
+    else { showEndGame(); }
 }
 
-// Hàm sinh pháo hoa vô tận
 function createFireworks() {
     const container = document.getElementById('modal-endgame');
     fireworksInterval = setInterval(() => {
         const fw = document.createElement('div');
         fw.innerText = ['🎆', '🎇', '✨', '🎉'][Math.floor(Math.random() * 4)];
-        fw.style.position = 'absolute';
-        fw.style.left = Math.random() * 100 + 'vw';
-        fw.style.top = (Math.random() * 50 + 50) + 'vh'; 
-        fw.style.fontSize = (Math.random() * 30 + 30) + 'px';
-        fw.style.pointerEvents = 'none';
-        fw.style.zIndex = '5';
-        fw.style.animation = `fw-shoot ${Math.random() * 1.5 + 1.5}s ease-out forwards`;
-        container.appendChild(fw);
-        setTimeout(() => fw.remove(), 3000);
+        fw.style.position = 'absolute'; fw.style.left = Math.random() * 100 + 'vw';
+        fw.style.top = (Math.random() * 50 + 50) + 'vh'; fw.style.fontSize = (Math.random() * 30 + 30) + 'px';
+        fw.style.pointerEvents = 'none'; fw.style.zIndex = '5'; fw.style.animation = `fw-shoot ${Math.random() * 1.5 + 1.5}s ease-out forwards`;
+        container.appendChild(fw); setTimeout(() => fw.remove(), 3000);
     }, 250);
 }
 
 function showEndGame() {
-    const modal = document.getElementById('modal-endgame');
-    modal.style.display = 'flex';
-    
-    bgm.pause(); // Tắt nhạc ingame
-    
+    const modal = document.getElementById('modal-endgame'); modal.style.display = 'flex'; bgm.pause();
     if (score >= 3) {
-        // Nhạc Intro ở mốc 10s, fade in từ từ
-        introBgm.currentTime = 10;
-        introBgm.volume = 0;
-        introBgm.play().catch(e => {});
-        
+        introBgm.currentTime = 10; introBgm.volume = 0; introBgm.play().catch(e => {});
         let fadeAudio = setInterval(() => {
-            if (introBgm.volume < 0.4) {
-                introBgm.volume = Math.min(0.4, introBgm.volume + 0.05);
-            } else {
-                clearInterval(fadeAudio);
-            }
+            if (introBgm.volume < 0.4) introBgm.volume = Math.min(0.4, introBgm.volume + 0.05);
+            else clearInterval(fadeAudio);
         }, 200);
-
-        createFireworks(); // Bật hiệu ứng pháo hoa
-
+        createFireworks();
         modal.innerHTML = `
-            <div class="certificate" style="border: 10px double #27ae60;">
+            <div class="certificate" style="border-color: #27ae60;">
                 <div class="cert-title" style="color: #27ae60;">GIẤY CHỨNG NHẬN</div>
                 <p style="font-size: 20px; margin-bottom: 15px;">Chứng nhận Chiến binh</p>
                 <h1 style="color: #2980b9; font-size: 45px; margin-bottom: 20px; text-transform: uppercase;">${playerName}</h1>
@@ -531,7 +497,7 @@ function showEndGame() {
     } else {
         playSound('wrong');
         modal.innerHTML = `
-            <div class="certificate" style="border: 10px double #7f8c8d; background: #ecf0f1;">
+            <div class="certificate" style="border-color: #7f8c8d; background: #ecf0f1;">
                 <div class="cert-title" style="color: #7f8c8d;">CHỨNG NHẬN "TẤM CHIẾU MỚI"</div>
                 <h1 style="color: #c0392b; font-size: 40px; margin: 20px 0; text-transform: uppercase;">${playerName}</h1>
                 <p style="font-size: 18px;">Rất tiếc, bạn đã bị lừa quá nhiều! (Chỉ đúng ${score}/5 câu).</p>
